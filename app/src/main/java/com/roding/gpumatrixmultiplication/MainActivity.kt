@@ -1,0 +1,117 @@
+package com.roding.gpumatrixmultiplication
+
+import android.content.res.AssetManager
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.roding.gpumatrixmultiplication.ui.theme.GPUMatrixMultiplicationTheme
+import kotlin.math.roundToInt
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val assetManager = this.assets
+        val textFromCpp = stringFromJNI(assetManager)
+        val listArray = textFromCpp.split("\n")
+        val listMatrix = mutableListOf<List<Float>>()
+        for (i in listArray.indices) {
+            val list = listArray[i].split(",")
+            val listFloat = mutableListOf<Float>()
+            for (j in list.indices) {
+                listFloat.add(list[j].toFloatOrNull() ?: 0.0f)
+            }
+            listMatrix.add(listFloat)
+        }
+        setContent {
+            GPUMatrixMultiplicationTheme {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    ShowMatrix(
+                        matrix = listMatrix,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+            }
+        }
+
+    }
+
+    external fun stringFromJNI(assetManager: AssetManager): String
+
+    companion object {
+      init {
+         System.loadLibrary("gpumatrixmultiplication")
+      }
+    }
+}
+
+@Composable
+fun ShowMatrix(matrix: List<List<Float>>, modifier: Modifier = Modifier) {
+    val verticalScrollState = rememberScrollState()
+    val horizontalScrollState = rememberScrollState()
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .border(2.dp, Color.Black)
+                .padding(8.dp)
+                .verticalScroll(verticalScrollState)
+                .horizontalScroll(horizontalScrollState),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            matrix.forEach { row ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    row.forEach { cell ->
+                        Text(
+                            text = cell.toString(),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.width(72.dp),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun GreetingPreview() {
+    GPUMatrixMultiplicationTheme {
+        ShowMatrix(mutableListOf<List<Float>>())
+    }
+}
